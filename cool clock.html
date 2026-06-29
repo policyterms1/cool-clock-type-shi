@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Pomodoro Clock</title>
+    <style>
+        :root {
+            --bg-deep: #0f111a;
+            --bg-card: #1a1c28;
+            --text-main: #f0f2f5;
+            --text-muted: #767c93;
+            --focus-color: #ff5858;
+            --break-color: #4cd137;
+            --long-break-color: #00a8ff;
+            --accent: var(--focus-color);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 40px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        /* Mode Switcher */
+        .modes {
+            display: flex;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 6px;
+            border-radius: 14px;
+            margin-bottom: 30px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .mode-btn.active {
+            background: var(--accent);
+            color: var(--bg-deep);
+        }
+
+        /* Timer Display Area */
+        .timer-circle-wrap {
+            position: relative;
+            width: 260px;
+            height: 260px;
+            margin: 0 auto 30px;
+        }
+
+        .timer-circle-wrap svg {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .bg-circle {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.03);
+            stroke-width: 8px;
+        }
+
+        .progress-circle {
+            fill: none;
+            stroke: var(--accent);
+            stroke-width: 8px;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s linear, stroke 0.3s ease;
+        }
+
+        .time-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .time-digits {
+            font-size: 3.2rem;
+            font-weight: 700;
+            letter-spacing: -1px;
+        }
+
+        .time-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 4px;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            padding: 14px 28px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: var(--text-main);
+            color: var(--bg-deep);
+            min-width: 120px;
+        }
+
+        .btn-primary:hover {
+            background: #ffffff;
+            box-shadow: 0 4px 12px rgba(255, 255, 255, 0.15);
+        }
+
+        /* Streak Tracker */
+        .streak-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .streak-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .streak-dot.active {
+            background: var(--focus-color);
+            box-shadow: 0 0 8px var(--focus-color);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Modes -->
+        <div class="modes">
+            <button class="mode-btn active" data-mode="focus">Focus</button>
+            <button class="mode-btn" data-mode="short">Short Break</button>
+            <button class="mode-btn" data-mode="long">Long Break</button>
+        </div>
+
+        <!-- Visual Progress Ring -->
+        <div class="timer-circle-wrap">
+            <svg>
+                <circle class="bg-circle" cx="130" cy="130" r="120"></circle>
+                <circle class="progress-circle" cx="130" cy="130" r="120"></circle>
+            </svg>
+            <div class="time-display">
+                <div class="time-digits" id="time-strings">25:00</div>
+                <div class="time-label" id="current-label">Focusing</div>
+            </div>
+        </div>
+
+        <!-- Main Controls -->
+        <div class="controls">
+            <button class="btn btn-primary" id="start-pause-btn">Start</button>
+            <button class="btn" id="reset-btn">Reset</button>
+        </div>
+
+        <!-- Visual Session Tracker -->
+        <div class="streak-container" id="streak-box">
+            <div class="streak-dot"></div>
+            <div class="streak-dot"></div>
+            <div class="streak-dot"></div>
+            <div class="streak-dot"></div>
+        </div>
+    </div>
+
+    <script>
+        // State Machine Configurations
+        const CONFIG = {
+            focus: { time: 25 * 60, label: 'Focusing', color: '#ff5858' },
+            short: { time: 5 * 60, label: 'Short Break', color: '#4cd137' },
+            long: { time: 15 * 60, label: 'Long Break', color: '#00a8ff' }
+        };
+
+        let currentMode = 'focus';
+        let timeLeft = CONFIG[currentMode].time;
+        let totalDuration = CONFIG[currentMode].time;
+        let timerInterval = null;
+        let isRunning = false;
+        let sessionsCompleted = 0;
+
+        // DOM elements
+        const timeDigits = document.getElementById('time-strings');
+        const currentLabel = document.getElementById('current-label');
+        const startPauseBtn = document.getElementById('start-pause-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const modeButtons = document.querySelectorAll('.mode-btn');
+        const progressCircle = document.querySelector('.progress-circle');
+        const streakDots = document.querySelectorAll('.streak-dot');
+
+        // Circular Ring Geometry Math
+        const radius = progressCircle.r.baseVal.value;
+        const circumference = 2 * Math.PI * radius;
+        progressCircle.style.strokeDasharray = `${circumference} ${circumference}`;
+        progressCircle.style.strokeDashoffset = 0;
+
+        function updateDisplay() {
+            // Minutes and Seconds formatting
+            const mins = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const secs = (timeLeft % 60).toString().padStart(2, '0');
+            timeDigits.textContent = `${mins}:${secs}`;
+            
+            // Sync browser tab title
+            document.title = `${mins}:${secs} - Pomodoro`;
+
+            // Calculate SVG Offset
+            const offset = circumference * (1 - timeLeft / totalDuration);
+            progressCircle.style.strokeDashoffset = offset;
+        }
+
+        function switchMode(newMode) {
+            currentMode = newMode;
+            totalDuration = CONFIG[currentMode].time;
+            timeLeft = totalDuration;
+
+            // Apply accent theme updates dynamically
+            document.documentElement.style.setProperty('--accent', CONFIG[currentMode].color);
+            currentLabel.textContent = CONFIG[currentMode].label;
+
+            modeButtons.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === currentMode);
+            });
+
+            pauseTimer();
+            updateDisplay();
+        }
+
+        function startTimer() {
+            if (isRunning) return;
+            isRunning = true;
+            startPauseBtn.textContent = 'Pause';
+            
+            // Absolute delta tracking protects timer accuracy even if tab is unfocused
+            let endTime = Date.now() + (timeLeft * 1000);
+
+            timerInterval = setInterval(() => {
+                timeLeft = Math.round((endTime - Date.now()) / 1000);
+
+                if (timeLeft <= 0) {
+                    timeLeft = 0;
+                    handleSessionCompletion();
+                }
+                updateDisplay();
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            isRunning = false;
+            startPauseBtn.textContent = 'Start';
+            clearInterval(timerInterval);
+        }
+
+        function handleSessionCompletion() {
+            pauseTimer();
+            
+            if (currentMode === 'focus') {
+                sessionsCompleted++;
+                updateStreakUI();
+                
+                // Route automatically based on typical work structures
+                if (sessionsCompleted % 4 === 0) {
+                    switchMode('long');
+                } else {
+                    switchMode('short');
+                }
+            } else {
+                switchMode('focus');
+            }
+            
+            // Audio alerting notification (Using browser audio API synthesize)
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5 Note
+                osc.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.3);
+            } catch(e) { console.log("Audio not allowed yet by browser gesture rules."); }
+        }
+
+        function updateStreakUI() {
+            streakDots.forEach((dot, index) => {
+                const activeIndex = (sessionsCompleted - 1) % 4;
+                if (index <= activeIndex && sessionsCompleted > 0) {
+                    dot.classList.add('active');
+                } else {
+                    dot.classList.remove('active');
+                }
+            });
+        }
+
+        // Action binding
+        startPauseBtn.addEventListener('click', () => {
+            if (isRunning) pauseTimer(); else startTimer();
+        });
+
+        resetBtn.addEventListener('click', () => {
+            pauseTimer();
+            timeLeft = totalDuration;
+            updateDisplay();
+        });
+
+        modeButtons.forEach(button => {
+            button.addEventListener('click', (e) => {
+                switchMode(e.target.dataset.mode);
+            });
+        });
+
+        // Init
+        updateDisplay();
+    </script>
+</body>
+</html>
